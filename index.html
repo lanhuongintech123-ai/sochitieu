@@ -96,13 +96,13 @@
       <div>
         <div style="font-weight: 800; font-size: 15px;">Sổ Quản Lý Dòng Tiền</div>
         <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-          <span style="font-size: 11px; color: #059669; font-weight: 800;" id="txtHeaderMonth">Tháng 12/2026</span>
+          <span style="font-size: 11px; color: #059669; font-weight: 800;" id="txtHeaderMonth">Tháng 11/2026</span>
           <span class="status-badge status-offline" id="badgeSync">Lưu trình duyệt</span>
         </div>
       </div>
     </div>
     <div>
-      <input type="month" id="inputMonth" style="width: auto; padding: 5px 9px; font-size: 12px; font-weight: 700;" value="2026-12" onchange="changeMonth(this.value)" />
+      <input type="month" id="inputMonth" style="width: auto; padding: 5px 9px; font-size: 12px; font-weight: 700;" value="2026-11" onchange="changeMonth(this.value)" />
     </div>
   </header>
 
@@ -244,7 +244,6 @@
     <!-- ==================== TAB 2: LỊCH SỬ GIAO DỊCH (BỘ LỌC + BIỂU ĐỒ TỶ TRỌNG + XUẤT CSV) ==================== -->
     <div id="tabTransactions" style="display: none; flex-direction: column; gap: 12px;">
       
-      <!-- BỘ LỌC ĐA ĐIỀU KIỆN -->
       <div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
           <div class="filter-pills">
@@ -266,19 +265,15 @@
         </div>
       </div>
 
-      <!-- BIỂU ĐỒ TỶ TRỌNG CHI TIÊU THÁNG NÀY -->
       <div class="card" id="cardChartBreakdown" style="padding: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
           <span style="font-weight: 800; font-size: 13.5px; color: #0f172a;">📈 Cơ Cấu Tỷ Trọng Chi Tiêu Tháng</span>
           <span style="font-size: 11px; color: #64748b;" id="txtChartTotal">Tổng chi: 0 ₫</span>
         </div>
-        <!-- Thanh biểu đồ phân mảnh ngang -->
         <div id="stackedCategoryBar" style="display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: #e2e8f0; margin-bottom: 10px;"></div>
-        <!-- Chú thích từng nhóm -->
         <div id="chartLegendList" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11.5px;"></div>
       </div>
 
-      <!-- DANH SÁCH KẾT QUẢ -->
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #e2e8f0;">
           <div>
@@ -382,8 +377,8 @@
         </div>
       </div>
 
-      <!-- SAO LƯU FILE -->
-      <div class="card" style="display: flex; gap: 10px;">
+      <!-- SAO LƯU FILE & KHÔI PHỤC GỐC -->
+      <div class="card" style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="btn btn-outline" style="flex: 1;" onclick="exportBackup()">📁 Xuất File JSON</button>
         <button class="btn btn-emerald" style="flex: 1;" onclick="document.getElementById('fileBackup').click()">📥 Nạp File JSON</button>
         <input type="file" id="fileBackup" style="display: none;" accept=".json" onchange="importBackup(event)" />
@@ -503,7 +498,7 @@
   </div>
 
   <script>
-    const LOCAL_KEY = 'GIA_DINH_DYNAMIC_CFG_V7';
+    const LOCAL_KEY = 'GIA_DINH_PRELOADED_T11_V1';
     let supaClient = null;
     let currentModalType = 'expense';
     let editingTxId = null;
@@ -512,46 +507,114 @@
 
     const CHART_COLORS = ['#059669', '#0284c7', '#7c3aed', '#d97706', '#e11d48', '#0d9488', '#4f46e5', '#64748b'];
 
+    // DỮ LIỆU KHỞI TẠO ĐƯỢC NẠP SẴN TỪ TỆP SaoLuu_ThuChi_2026-11_29,11.json
     let defaultData = {
-      totalSavingsInitial: 320000000,
-      babyFundAllocated: 25000000,
-
-      fixedIncomes: [
-        { id: 'inc1', name: 'Lương của tôi', amount: 12500000 },
-        { id: 'inc2', name: 'Chồng chuyển quản lý', amount: 10000000 },
-        { id: 'inc3', name: 'Cho thuê phòng', amount: 2500000 }
+      "totalSavingsInitial": 320000000,
+      "babyFundAllocated": 25000000,
+      "babyFundExtraTopUp": 0,
+      "fixedIncomes": [
+        { "id": "inc1", "name": "Lương của tôi", "amount": 12500000 },
+        { "id": "inc2", "name": "Chồng chuyển quản lý", "amount": 10000000 },
+        { "id": "inc3", "name": "Cho thuê phòng", "amount": 2000000 }
       ],
-
-      irregularPresets: [
-        { id: 'irr1', name: 'Cashback thẻ tín dụng' },
-        { id: 'irr2', name: 'Thanh lý đồ bán được' },
-        { id: 'irr3', name: 'Lãi tiết kiệm định kỳ' },
-        { id: 'irr4', name: 'Thưởng / Tiền tặng bé' }
+      "irregularPresets": [
+        { "id": "irr1", "name": "Cashback thẻ tín dụng" },
+        { "id": "irr2", "name": "Thanh lý đồ bán được" },
+        { "id": "irr3", "name": "Lãi tiết kiệm định kỳ" },
+        { "id": "irr4", "name": "Thưởng / Tiền tặng bé" }
       ],
-
-      babyFundItems: [
-        { id: 'baby_item_1', name: 'CSVC & Sự kiện đầu năm Edison', amount: 1520000 },
-        { id: 'baby_item_2', name: 'Bảo hiểm nhân thọ (Định kỳ)', amount: 0 }
+      "babyFundItems": [
+        { "id": "baby_item_1", "name": "CSVC & Sự kiện đầu năm Edison", "amount": 1520000 },
+        { "id": "baby_item_2", "name": "Bảo hiểm nhân thọ (Định kỳ)", "amount": 0 },
+        { "id": "baby_1795404097317", "name": "Đi tiêm", "amount": 0 },
+        { "id": "baby_1795404104797", "name": "Tặng quà cô 20/11", "amount": 0 }
       ],
-
-      fixedMonthlyItems: [
-        { id: 'fix_m_1', name: 'Học phí & Tiền ăn Edison Reggio', amount: 4650000, desc: 'Học phí 3.15M + Ăn 26 ngày (1.3M) + Học liệu/ĐH (200k)' }
+      "fixedMonthlyItems": [
+        {
+          "id": "fix_m_1",
+          "name": "Học phí & Tiền ăn Edison Reggio",
+          "amount": 4650000,
+          "desc": "Học phí 3.15M + Ăn 26 ngày (1.3M) + Học liệu/ĐH (200k)"
+        }
       ],
-
-      livingBudget: 11000000,
-      breakdown: [
-        { id: 'b1', name: 'Ăn uống & Đi chợ', limit: 4500000 },
-        { id: 'b2', name: 'Em bé & Con cái', limit: 2500000 },
-        { id: 'b3', name: 'Điện nước & Dịch vụ', limit: 2000000 },
-        { id: 'b4', name: 'Chi tiêu cá nhân', limit: 1000000 },
-        { id: 'b5', name: 'Dự phòng phát sinh', limit: 1000000 }
+      "livingBudget": 11500000,
+      "breakdown": [
+        { "id": "b1", "name": "Ăn uống & Đi chợ", "limit": 4500000 },
+        { "id": "b2", "name": "Em bé & Con cái", "limit": 2000000 },
+        { "id": "b3", "name": "Điện nước & Dịch vụ", "limit": 2500000 },
+        { "id": "b4", "name": "Chi tiêu cá nhân", "limit": 1500000 },
+        { "id": "b5", "name": "Dự phòng phát sinh", "limit": 1000000 }
       ],
-
-      transactions: []
+      "transactions": [
+        { "id": 1795943805076, "title": "Hoàn tiền thẻ Sea Bank Sea Easy", "amount": 300000, "type": "income", "source": "monthly_income", "bucket": "income_irregular", "cat": "Cashback thẻ tín dụng", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795943353420, "title": "Tiền hoàn Techcombank Everyday", "amount": 257994, "type": "income", "source": "monthly_income", "bucket": "income_irregular", "cat": "Cashback thẻ tín dụng", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795942943276, "title": "Tiền hoàn TP Bank Evo", "amount": 254300, "type": "income", "source": "monthly_income", "bucket": "income_irregular", "cat": "Cashback thẻ tín dụng", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795925500337, "title": "Hoàn tiền thẻ wooribank", "amount": 775000, "type": "income", "source": "monthly_income", "bucket": "income_irregular", "cat": "Cashback thẻ tín dụng", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795925401710, "title": "Thăm bá Tươm", "amount": 500000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Dự phòng phát sinh", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795911089811, "title": "Tiền hoàn Shinhan Supreme", "amount": 467790, "type": "income", "source": "monthly_income", "bucket": "income_irregular", "cat": "Cashback thẻ tín dụng", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795911009083, "title": "Hoàn tiền thẻ Max", "amount": 1160000, "type": "income", "source": "monthly_income", "bucket": "income_irregular", "cat": "Cashback thẻ tín dụng", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795910765915, "title": "Mua cà chua", "amount": 23000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795910752476, "title": "Mua gà nướng", "amount": 230000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795516762983, "title": "Mua túi đựng chăn màn cho bé", "amount": 60388, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516728367, "title": "Mua hộp nhựa đựng đồ", "amount": 71172, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516691392, "title": "Mua men vi sinh Biogaia", "amount": 364900, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516662831, "title": "Mua bỏng ăn dặm", "amount": 91872, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516640495, "title": "Mua quần lót", "amount": 75500, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516606272, "title": "Mua tất cho Xoài", "amount": 88800, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516581799, "title": "Mua tất", "amount": 84000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516540919, "title": "Đi tiêm", "amount": 1830000, "type": "expense", "source": "baby_savings", "bucket": "baby_1795404097317", "cat": "Đi tiêm", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795516518807, "title": "Mua tai nghe", "amount": 286304, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516499568, "title": "Mua đồ chơi tháp xếp chồng", "amount": 50600, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516474719, "title": "Mua bình sữa", "amount": 66144, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516392791, "title": "Mua phô mai tách muối cho Xoài", "amount": 11000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516367319, "title": "Mua 2 bộ quần áo cho Xoài", "amount": 137352, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516336727, "title": "Mua sách bóc dán cho Xoài", "amount": 54300, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516294191, "title": "Mua khẩu trang cho Xoài", "amount": 53100, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516271591, "title": "Mua nước tắm cho Xoài", "amount": 102600, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795516144983, "title": "Ăn bún đậu", "amount": 80000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795516078704, "title": "Mua sữa và váng sữa", "amount": 158000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795516055199, "title": "Ăn bún đậu", "amount": 40000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795516004095, "title": "Ăn giang mỹ", "amount": 682239, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515971184, "title": "Ăn nướng nhà mắm", "amount": 368000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515932047, "title": "Uống cafe", "amount": 80000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Dự phòng phát sinh", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515915063, "title": "Ăn trưa", "amount": 80000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515867855, "title": "Ăn bún đậu mắm tôm", "amount": 40000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515838007, "title": "Ăn sinh tố bơ", "amount": 50000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515772407, "title": "Mua app phim4k", "amount": 74445, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515673576, "title": "Ăn cháo lòng", "amount": 35000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515562895, "title": "Mua nhiệt kế", "amount": 69000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515548247, "title": "Mua thuốc cho Xoài", "amount": 106500, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515376711, "title": "Mua vé cho Xoài đi chơi khu vui chơi", "amount": 140000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795515303839, "title": "Đóng thuế đất", "amount": 53950, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Dự phòng phát sinh", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795514931391, "title": "Mua đồ bách hóa xanh", "amount": 187900, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795420323822, "title": "Mua ti giả", "amount": 240000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795420219390, "title": "Ăn bún bò huế o hường", "amount": 58000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795420197438, "title": "Ăn bánh mỳ sáng", "amount": 25000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795420175695, "title": "Mua đồ BHX", "amount": 153000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795420127822, "title": "Thanh lý máy hút sữa", "amount": 500000, "type": "income", "source": "monthly_income", "bucket": "income_irregular", "cat": "Thanh lý đồ bán được", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795420089206, "title": "Ăn  nướng a choén", "amount": 444384, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419781606, "title": "Mua thuốc cho Xoài", "amount": 67596, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Em bé & Con cái", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419718406, "title": "Mua bách hóa xanh", "amount": 198700, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419651174, "title": "Mua mọc", "amount": 30000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419629678, "title": "Mua gà", "amount": 270000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419608894, "title": "Mua rau", "amount": 45000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419583030, "title": "Mua rau", "amount": 13000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419558926, "title": "Mua thịt", "amount": 215000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Ăn uống & Đi chợ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419525406, "title": "Mua thuốc trileptal", "amount": 170000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Chi tiêu cá nhân", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795419499318, "title": "Đóng tiền nước", "amount": 131905, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Điện nước & Dịch vụ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795418663895, "title": "Đóng tiền điện", "amount": 1406398, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Điện nước & Dịch vụ", "method": "Thẻ tín dụng", "monthKey": "2026-11" },
+        { "id": 1795408790995, "title": "Tặng quà cô 20/11", "amount": 800000, "type": "expense", "source": "baby_savings", "bucket": "baby_1795404104797", "cat": "Tặng quà cô 20/11", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795244607141, "title": "Đóng tiền dịch vụ chung cư tháng 11", "amount": 575000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Điện nước & Dịch vụ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795244536774, "title": "Đóng tiền mạng tháng 11", "amount": 268000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Điện nước & Dịch vụ", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795244490134, "title": "Mua bếp ga", "amount": 250000, "type": "expense", "source": "monthly_income", "bucket": "general_expense", "cat": "Dự phòng phát sinh", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795244447525, "title": "Bảo hiểm nhân thọ (Định kỳ)", "amount": 3467300, "type": "expense", "source": "baby_savings", "bucket": "baby_item_2", "cat": "Bảo hiểm nhân thọ (Định kỳ)", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795242636510, "title": "Học phí & Tiền ăn Edison Reggio", "amount": 4650000, "type": "expense", "source": "monthly_income", "bucket": "fix_m_1", "cat": "Học phí & Tiền ăn Edison Reggio", "method": "Chuyển khoản", "monthKey": "2026-11" },
+        { "id": 1795242626070, "title": "CSVC & Sự kiện đầu năm Edison", "amount": 1520000, "type": "expense", "source": "baby_savings", "bucket": "baby_item_1", "cat": "CSVC & Sự kiện đầu năm Edison", "method": "Chuyển khoản", "monthKey": "2026-11" }
+      ]
     };
 
-    let appData = defaultData;
-    let currentMonth = '2026-12';
+    let appData = JSON.parse(JSON.stringify(defaultData));
+    let currentMonth = '2026-11';
 
     function initSupabase() {
       const url = localStorage.getItem('SUPABASE_URL');
@@ -571,7 +634,7 @@
       if (!supaClient) return;
       try {
         const { data: txs, error } = await supaClient.from('transactions').select('*').order('created_at', { ascending: false });
-        if (!error && txs) {
+        if (!error && Array.isArray(txs) && txs.length > 0) {
           appData.transactions = txs.map(t => ({
             id: Number(t.id),
             title: t.title,
@@ -604,13 +667,12 @@
         if (saved) {
           appData = Object.assign({}, defaultData, JSON.parse(saved));
         } else {
-          const old = localStorage.getItem('GIA_DINH_DYNAMIC_CFG_V6') || localStorage.getItem('GIA_DINH_DYNAMIC_CFG_V5');
-          if (old) {
-            const p = JSON.parse(old);
-            if (p.transactions) appData.transactions = p.transactions;
-          }
+          // Lần đầu mở chưa có key mới -> tự lưu bộ dữ liệu chuẩn tháng 11 vào máy
+          saveLocal();
         }
-      } catch (e) { appData = defaultData; }
+      } catch (e) { 
+        appData = JSON.parse(JSON.stringify(defaultData)); 
+      }
     }
 
     function saveLocal() {
@@ -645,7 +707,6 @@
       if (tab === 'settings') renderSettingsForm();
     }
 
-    // ==================== BỘ LỌC TRONG TAB LỊCH SỬ ====================
     function setFilterType(type) {
       filterType = type;
       ['ALL', 'expense', 'income', 'savings_deposit'].forEach(k => {
@@ -699,7 +760,6 @@
       }
     }
 
-    // ==================== XUẤT BÁO CÁO EXCEL (CSV) ====================
     function exportMonthlyCSV() {
       const txs = appData.transactions.filter(t => t.monthKey === currentMonth);
       if (txs.length === 0) {
@@ -729,14 +789,12 @@
         ].join(',');
       });
 
-      // Thêm dòng tổng kết ở cuối file
       const totalExp = txs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
       const totalInc = txs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
       rows.push('');
       rows.push(`"TỔNG KẾT THÁNG ${currentMonth}","Tổng chi tiêu","",${totalExp},"","",""`);
       rows.push(`"TỔNG KẾT THÁNG ${currentMonth}","Tổng thu phụ","",${totalInc},"","",""`);
 
-      // \uFEFF là UTF-8 BOM giúp Excel nhận diện đúng font tiếng Việt
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
@@ -894,7 +952,6 @@
     function render() {
       const txs = appData.transactions.filter(t => t.monthKey === currentMonth);
 
-      // 1. DÒNG TIỀN VÀO (IN)
       const fixedIncomeTotal = (appData.fixedIncomes || []).reduce((s, item) => s + (Number(item.amount) || 0), 0);
       const irregularTxs = txs.filter(t => t.type === 'income');
       const irregularTotal = irregularTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -923,12 +980,10 @@
         document.getElementById('listIrregularIncome').innerHTML = irrListHtml;
       }
 
-      // 2. DÒNG TIỀN RA TỪ THU NHẬP THÁNG (OUT)
       const monthlyOutTxs = txs.filter(t => t.type === 'expense' && t.source !== 'baby_savings');
       const totalMonthlyOut = monthlyOutTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
       document.getElementById('txtFlowOut').innerText = formatVND(totalMonthlyOut);
 
-      // 3. CÁC KHOẢN ĐÃ NẠP VÀO STK TRONG THÁNG NÀY
       const monthSavDeposits = txs.filter(t => t.type === 'savings_deposit');
       const monthSavDepositedTotal = monthSavDeposits.reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
@@ -940,7 +995,6 @@
       document.getElementById('txtNetSavings').innerText = formatVND(netRemainingCash);
       document.getElementById('txtTransferredToStkNote').innerText = `Đã chuyển vào STK tháng này: +${formatVND(monthSavDepositedTotal)}`;
 
-      // 4. HỆ THỐNG SỔ TIẾT KIỆM LIÊN THÔNG
       const totalInitial = Number(appData.totalSavingsInitial) || 0;
       const babyInitialAlloc = Number(appData.babyFundAllocated) || 0;
       const baseInitialLocked = Math.max(0, totalInitial - babyInitialAlloc);
@@ -988,7 +1042,6 @@
         badgeBase.innerText = '⚠️ Cảnh báo: Chạm mức nền!';
       }
 
-      // Render các khoản trích Quỹ Bé
       let babyGridHtml = '';
       (appData.babyFundItems || []).forEach(item => {
         const isPaid = txs.some(t => t.bucket === item.id);
@@ -1025,7 +1078,6 @@
         document.getElementById('listBabyDeductions').innerHTML = bListHtml;
       }
 
-      // 5. PHỄU 1: GÓI SINH HOẠT CHUNG
       const fixedMonthlyBucketIds = new Set((appData.fixedMonthlyItems || []).map(i => i.id));
       const livingTxs = txs.filter(t => t.type === 'expense' && t.source !== 'baby_savings' && !fixedMonthlyBucketIds.has(t.bucket));
       const livingSpent = livingTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -1059,7 +1111,6 @@
       });
       document.getElementById('listBreakdown').innerHTML = breakdownHtml;
 
-      // 6. PHỄU 2: CHI CỐ ĐỊNH THÁNG TỪ THU NHẬP
       document.getElementById('txtFixedMonthlyTotal').innerText = formatVND(fixedMonthlyPlannedTotal);
       let fixMListHtml = '';
       (appData.fixedMonthlyItems || []).forEach(item => {
@@ -1082,7 +1133,6 @@
       });
       document.getElementById('listFixedMonthlyItems').innerHTML = fixMListHtml || '<span style="font-size: 12px; color: #94a3b8;">Chưa cấu hình khoản cố định nào.</span>';
 
-      // 7. THẺ TÍN DỤNG
       const credit = txs.filter(t => t.method === 'Thẻ tín dụng' && t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
       document.getElementById('txtCreditSpent').innerText = formatVND(credit);
 
@@ -1104,7 +1154,6 @@
         return;
       }
 
-      // Gom nhóm theo danh mục
       const catMap = {};
       monthExpenses.forEach(t => {
         const c = t.cat || 'Chi khác';
@@ -1214,7 +1263,6 @@
       document.getElementById('txContainer').innerHTML = html;
     }
 
-    // ==================== CHỈNH SỬA GIAO DỊCH ĐÃ NHẬP ====================
     function editTx(id) {
       const tx = appData.transactions.find(t => t.id === id);
       if (!tx) return;
@@ -1496,17 +1544,40 @@
       a.click();
     }
 
-    function importBackup(e) {
+    async function importBackup(e) {
       const f = e.target.files[0];
       if (!f) return;
       const r = new FileReader();
-      r.onload = ev => {
+      r.onload = async ev => {
         try {
           const p = JSON.parse(ev.target.result);
-          if (p.transactions) {
+          if (p && Array.isArray(p.transactions)) {
             appData = Object.assign({}, defaultData, p);
             saveLocal();
-            alert('Nạp dữ liệu thành công!');
+
+            if (supaClient && appData.transactions.length > 0) {
+              const rows = appData.transactions.map(t => ({
+                id: t.id,
+                title: t.title,
+                amount: t.amount,
+                source: t.source || 'monthly_income',
+                bucket: t.bucket || (t.type === 'income' ? 'income_irregular' : 'general_expense'),
+                cat: t.cat || '',
+                method: t.method || 'Chuyển khoản',
+                month_key: t.monthKey || '2026-11'
+              }));
+              await supaClient.from('transactions').upsert(rows);
+            }
+
+            if (appData.transactions.length > 0 && !appData.transactions.some(t => t.monthKey === currentMonth)) {
+              const latestMonth = appData.transactions[0].monthKey;
+              document.getElementById('inputMonth').value = latestMonth;
+              changeMonth(latestMonth);
+            }
+
+            alert(`✅ Đã khôi phục thành công cấu hình và ${appData.transactions.length} giao dịch!`);
+          } else {
+            alert('Tệp sao lưu không đúng định dạng!');
           }
         } catch (err) { alert('Tệp sao lưu bị lỗi!'); }
       };
