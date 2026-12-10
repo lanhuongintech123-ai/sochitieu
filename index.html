@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sổ Dòng Tiền Gia Đình - Tùy Biến Toàn Diện</title>
+  <title>Sổ Dòng Tiền Gia Đình - Nhập Nhanh Thông Minh</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   
+  <!-- Thư viện Supabase & Tesseract OCR đọc chữ từ ảnh -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <style>
     * { 
@@ -58,6 +60,7 @@
     .btn-purple { background: #7c3aed; color: #fff; box-shadow: 0 2px 6px rgba(124,58,237,0.25); }
     .btn-blue { background: #2563eb; color: #fff; box-shadow: 0 2px 6px rgba(37,99,235,0.25); }
     .btn-sky { background: #0284c7; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; box-shadow: 0 2px 6px rgba(217,119,6,0.25); }
     .btn-dark { background: #0f172a; color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #475569; }
     .btn-danger-ghost { background: #fee2e2; color: #b91c1c; padding: 6px 10px; border-radius: 8px; font-size: 12px; border: none; cursor: pointer; font-weight: 700; }
@@ -73,11 +76,12 @@
     .fab-btn { width: 50px; height: 50px; border-radius: 50%; background: #059669; color: #fff; font-size: 26px; font-weight: 900; border: 3px solid #fff; box-shadow: 0 6px 14px rgba(5,150,105,0.35); margin-top: -24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .fab-btn:active { transform: scale(0.92); }
 
-    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-    .modal-box { background: #fff; width: 100%; max-width: 420px; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 13px; box-shadow: 0 20px 30px rgba(0,0,0,0.12); max-height: 90vh; overflow-y: auto; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
+    .modal-box { background: #fff; width: 100%; max-width: 480px; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 30px rgba(0,0,0,0.15); max-height: 92vh; overflow-y: auto; }
     
-    input, select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 13.5px; font-weight: 600; outline: none; background: #fff; color: #0f172a; }
-    input:focus, select:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.12); }
+    input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 13.5px; font-weight: 600; outline: none; background: #fff; color: #0f172a; }
+    input:focus, select:focus, textarea:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.12); }
+    textarea { resize: vertical; font-family: inherit; line-height: 1.45; }
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .form-label { font-size: 12px; font-weight: 700; color: #475569; }
     .section-title { font-size: 13.5px; font-weight: 800; color: #0f172a; margin-top: 8px; padding-bottom: 6px; border-bottom: 1.5px dashed #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
@@ -87,6 +91,11 @@
     .pill-btn { padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; white-space: nowrap; }
     .pill-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
     .date-range-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+
+    /* Dropzone cho ảnh */
+    .img-dropzone { border: 2px dashed #94a3b8; border-radius: 16px; padding: 16px; text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.2s; }
+    .img-dropzone:hover { border-color: #059669; background: #ecfdf5; }
+    .parsed-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
   </style>
 </head>
 <body>
@@ -114,9 +123,12 @@
       
       <!-- 1. BẢNG DÒNG TIỀN VÀO (IN) - RA (OUT) - THẶNG DƯ THÁNG NÀY -->
       <div class="card" style="border: 1.5px solid #cbd5e1;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
           <span class="badge badge-green">📊 Dòng Tiền Vận Hành Tháng Này</span>
-          <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="openModal('income')">+ Ghi khoản thu</button>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-amber" style="padding: 5px 10px; font-size: 11.5px;" onclick="openSmartImportModal()">⚡ Nhập nhanh (Ảnh / Chữ)</button>
+            <button class="btn btn-outline" style="padding: 5px 10px; font-size: 11.5px;" onclick="openModal('income')">+ Thu phụ</button>
+          </div>
         </div>
 
         <div class="flow-summary">
@@ -242,20 +254,21 @@
 
     </div>
 
-    <!-- ==================== TAB 2: LỊCH SỬ GIAO DỊCH (CÓ LỌC KHOẢNG NGÀY) ==================== -->
+    <!-- ==================== TAB 2: LỊCH SỬ GIAO DỊCH ==================== -->
     <div id="tabTransactions" style="display: none; flex-direction: column; gap: 12px;">
       
       <div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
           <div class="filter-pills">
             <button type="button" class="pill-btn active" id="pillType_ALL" onclick="setFilterType('ALL')">Tất cả</button>
             <button type="button" class="pill-btn" id="pillType_expense" onclick="setFilterType('expense')">📤 Chi</button>
             <button type="button" class="pill-btn" id="pillType_income" onclick="setFilterType('income')">📥 Thu</button>
             <button type="button" class="pill-btn" id="pillType_savings_deposit" onclick="setFilterType('savings_deposit')">🏦 STK</button>
           </div>
-          <button type="button" class="btn btn-dark" style="padding: 6px 11px; font-size: 11.5px; white-space: nowrap;" onclick="exportMonthlyCSV()">
-            📊 Xuất Excel (CSV)
-          </button>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-amber" style="padding: 6px 10px; font-size: 11.5px;" onclick="openSmartImportModal()">⚡ Nhập nhanh</button>
+            <button type="button" class="btn btn-dark" style="padding: 6px 10px; font-size: 11.5px;" onclick="exportMonthlyCSV()">📊 Xuất CSV</button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -265,7 +278,6 @@
           </select>
         </div>
 
-        <!-- BỘ LỌC TỪ NGÀY - ĐẾN NGÀY -->
         <div class="date-range-row" style="padding-top: 2px;">
           <div class="form-group">
             <label style="font-size: 10.5px; font-weight: 700; color: #64748b;">Từ ngày:</label>
@@ -421,7 +433,54 @@
     </button>
   </nav>
 
-  <!-- MODAL THÊM / SỬA GIAO DỊCH THU / CHI (CÓ CHỌN NGÀY) -->
+  <!-- MODAL NHẬP NHANH TỪ VĂN BẢN HOẶC ẢNH -->
+  <div class="modal-overlay" id="modalSmartImport">
+    <div class="modal-box" style="max-width: 520px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+        <div style="font-weight: 800; font-size: 16px; color: #b45309;">⚡ Nhập Nhanh Từ Văn Bản Hoặc Ảnh</div>
+        <button onclick="closeSmartImportModal()" style="border: none; background: none; font-size: 20px; color: #94a3b8; cursor: pointer;">✕</button>
+      </div>
+
+      <!-- Chuyển tab: Văn bản / JSON hoặc Ảnh chụp màn hình -->
+      <div class="grid-2" style="background: #f1f5f9; padding: 4px; border-radius: 14px;">
+        <button type="button" id="btnSmartTabText" class="btn btn-amber" style="padding: 8px;" onclick="switchSmartTab('text')">📝 Dán Văn Bản / JSON</button>
+        <button type="button" id="btnSmartTabImg" class="btn btn-outline" style="padding: 8px; border: none;" onclick="switchSmartTab('image')">🖼️ Quét Ảnh Chụp</button>
+      </div>
+
+      <!-- KHU VỰC 1: DÁN VĂN BẢN HOẶC MÃ JSON -->
+      <div id="areaSmartText" style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 11.5px; color: #475569; background: #fffbeb; padding: 8px 11px; border-radius: 10px; border: 1px solid #fde68a; line-height: 1.4;">
+          Dán tin nhắn ngân hàng (mỗi dòng 1 giao dịch) hoặc dán đoạn mã JSON giao dịch. Hệ thống tự bóc tách ngày, số tiền, thu/chi và nhóm chi.
+        </div>
+        <textarea id="smartTextInput" rows="5" placeholder="Ví dụ:&#10;29/11 -230,000 VND Mua ga nuong&#10;29/11 +300,000 VND Hoan tien the SeaBank&#10;Hoặc dán mảng JSON [{&quot;title&quot;:&quot;...&quot;,&quot;amount&quot;:50000}]"></textarea>
+        <button type="button" class="btn btn-amber" style="padding: 10px;" onclick="parseSmartText()">🔍 Phân Tích Dữ Liệu</button>
+      </div>
+
+      <!-- KHU VỰC 2: TẢI ẢNH / DÁN ẢNH CHỤP MÀN HÌNH -->
+      <div id="areaSmartImage" style="display: none; flex-direction: column; gap: 10px;">
+        <div class="img-dropzone" onclick="document.getElementById('smartImageFile').click()">
+          <div style="font-size: 26px; margin-bottom: 4px;">📸</div>
+          <div style="font-weight: 800; font-size: 13px; color: #0f172a;">Bấm chọn ảnh chụp màn hình hoặc nhấn Ctrl+V (Dán ảnh)</div>
+          <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Hỗ trợ ảnh biến động số dư ngân hàng, sao kê thẻ, hóa đơn</div>
+          <input type="file" id="smartImageFile" accept="image/*" style="display: none;" onchange="handleSmartImageUpload(event)" />
+        </div>
+        <div id="smartOcrStatus" style="display: none; font-size: 12px; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 9px 12px; border-radius: 10px; text-align: center;"></div>
+      </div>
+
+      <!-- DANH SÁCH KẾT QUẢ BÓC TÁCH ĐỂ DUYỆT -->
+      <div id="smartPreviewSection" style="display: none; flex-direction: column; gap: 8px; border-top: 1.5px dashed #e2e8f0; padding-top: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 800; font-size: 13px; color: #059669;" id="txtSmartParsedCount">Đã nhận diện 0 giao dịch:</span>
+          <button type="button" class="btn btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="clearSmartPreview()">Xóa hết</button>
+        </div>
+        <div id="smartPreviewList" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto;"></div>
+        <button type="button" class="btn btn-emerald" style="padding: 12px; font-size: 14px; margin-top: 4px;" onclick="confirmSaveSmartItems()">✅ Lưu Tất Cả Vào Sổ</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL THÊM / SỬA GIAO DỊCH THU / CHI -->
   <div class="modal-overlay" id="modalAdd">
     <div class="modal-box">
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
@@ -526,12 +585,13 @@
   </div>
 
   <script>
-    const LOCAL_KEY = 'GIA_DINH_PRELOADED_T11_V3';
+    const LOCAL_KEY = 'GIA_DINH_PRELOADED_T11_V4';
     let supaClient = null;
     let currentModalType = 'expense';
     let editingTxId = null;
     let editingSavId = null;
     let filterType = 'ALL';
+    let smartParsedItems = [];
 
     const CHART_COLORS = ['#059669', '#0284c7', '#7c3aed', '#d97706', '#e11d48', '#0d9488', '#4f46e5', '#64748b'];
 
@@ -737,7 +797,6 @@
       currentMonth = m;
       const parts = m.split('-');
       document.getElementById('txtHeaderMonth').innerText = `Tháng ${parts[1]}/${parts[0]}`;
-      // Xóa bộ lọc ngày cũ khi chuyển sang tháng khác để tránh ẩn giao dịch
       if (document.getElementById('filterDateFrom')) document.getElementById('filterDateFrom').value = '';
       if (document.getElementById('filterDateTo')) document.getElementById('filterDateTo').value = '';
       render();
@@ -819,6 +878,320 @@
       } else {
         sel.value = 'ALL';
       }
+    }
+
+    // ==================== NHẬP NHANH TỪ VĂN BẢN HOẶC ẢNH ====================
+    function openSmartImportModal() {
+      smartParsedItems = [];
+      document.getElementById('smartTextInput').value = '';
+      document.getElementById('smartPreviewSection').style.display = 'none';
+      document.getElementById('smartOcrStatus').style.display = 'none';
+      switchSmartTab('text');
+      document.getElementById('modalSmartImport').style.display = 'flex';
+    }
+
+    function closeSmartImportModal() {
+      document.getElementById('modalSmartImport').style.display = 'none';
+    }
+
+    function switchSmartTab(tab) {
+      document.getElementById('areaSmartText').style.display = tab === 'text' ? 'flex' : 'none';
+      document.getElementById('areaSmartImage').style.display = tab === 'image' ? 'flex' : 'none';
+
+      document.getElementById('btnSmartTabText').className = tab === 'text' ? 'btn btn-amber' : 'btn btn-outline';
+      document.getElementById('btnSmartTabText').style.border = 'none';
+      document.getElementById('btnSmartTabImg').className = tab === 'image' ? 'btn btn-amber' : 'btn btn-outline';
+      document.getElementById('btnSmartTabImg').style.border = 'none';
+    }
+
+    // Lắng nghe Ctrl+V dán ảnh trực tiếp khi mở hộp thoại Nhập Nhanh
+    window.addEventListener('paste', (e) => {
+      if (document.getElementById('modalSmartImport').style.display !== 'flex') return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') !== -1) {
+          const blob = items[i].getAsFile();
+          switchSmartTab('image');
+          processImageWithOCR(blob);
+          break;
+        }
+      }
+    });
+
+    function handleSmartImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      processImageWithOCR(file);
+    }
+
+    async function processImageWithOCR(imageBlob) {
+      const statusEl = document.getElementById('smartOcrStatus');
+      statusEl.style.display = 'block';
+      statusEl.innerText = '⏳ Đang quét chữ từ ảnh (mất khoảng 3–8 giây)...';
+
+      try {
+        if (!window.Tesseract) {
+          statusEl.innerText = '⚠️ Trình duyệt chưa tải được công cụ đọc ảnh. Bạn hãy dán văn bản sang tab bên cạnh nhé!';
+          return;
+        }
+        const worker = await Tesseract.createWorker('vie+eng');
+        const ret = await worker.recognize(imageBlob);
+        await worker.terminate();
+
+        const extractedText = ret.data.text || '';
+        statusEl.innerText = '✅ Đã đọc xong chữ từ ảnh! Đang bóc tách giao dịch...';
+        document.getElementById('smartTextInput').value = extractedText;
+        parseRawLinesToTransactions(extractedText);
+      } catch (err) {
+        console.error(err);
+        statusEl.innerText = '❌ Không thể đọc chữ từ ảnh này. Vui lòng thử ảnh rõ nét hơn hoặc dán văn bản.';
+      }
+    }
+
+    function autoGuessCategoryAndSource(title, type) {
+      const low = title.toLowerCase();
+      if (type === 'income') {
+        if (low.includes('hoàn tiền') || low.includes('cashback') || low.includes('hoan tien')) return { cat: 'Cashback thẻ tín dụng', source: 'monthly_income' };
+        if (low.includes('thanh lý') || low.includes('thanh ly') || low.includes('bán')) return { cat: 'Thanh lý đồ bán được', source: 'monthly_income' };
+        if (low.includes('lãi') || low.includes('lai tiet kiem')) return { cat: 'Lãi tiết kiệm định kỳ', source: 'monthly_income' };
+        return { cat: (appData.irregularPresets?.[0]?.name || 'Khoản thu khác'), source: 'monthly_income' };
+      }
+
+      // Khoản chi: kiểm tra nhóm Quỹ Bé trước
+      if (low.includes('tiêm') || low.includes('tiem') || low.includes('vacxin')) return { cat: 'Đi tiêm', source: 'baby_savings' };
+      if (low.includes('bảo hiểm') || low.includes('bao hiem')) return { cat: 'Bảo hiểm nhân thọ (Định kỳ)', source: 'baby_savings' };
+      if (low.includes('csvc') || low.includes('đầu năm')) return { cat: 'CSVC & Sự kiện đầu năm Edison', source: 'baby_savings' };
+      if (low.includes('20/11') || low.includes('quà cô')) return { cat: 'Tặng quà cô 20/11', source: 'baby_savings' };
+
+      // Học phí
+      if (low.includes('học phí') || low.includes('edison')) return { cat: 'Học phí & Tiền ăn Edison Reggio', source: 'monthly_income' };
+
+      // 5 nhóm sinh hoạt
+      if (low.includes('thịt') || low.includes('rau') || low.includes('cá') || low.includes('gà') || low.includes('bách hóa') || low.includes('bhx') || low.includes('ăn') || low.includes('bún') || low.includes('chợ') || low.includes('trưa')) {
+        return { cat: 'Ăn uống & Đi chợ', source: 'monthly_income' };
+      }
+      if (low.includes('xoài') || low.includes('bé') || low.includes('sữa') || low.includes('bỉm') || low.includes('thuốc') || low.includes('ti giả') || low.includes('váng sữa')) {
+        return { cat: 'Em bé & Con cái', source: 'monthly_income' };
+      }
+      if (low.includes('điện') || low.includes('nước') || low.includes('mạng') || low.includes('internet') || low.includes('dịch vụ') || low.includes('chung cư')) {
+        return { cat: 'Điện nước & Dịch vụ', source: 'monthly_income' };
+      }
+      if (low.includes('thuế') || low.includes('thăm') || low.includes('cafe') || low.includes('sửa')) {
+        return { cat: 'Dự phòng phát sinh', source: 'monthly_income' };
+      }
+      return { cat: 'Chi tiêu cá nhân', source: 'monthly_income' };
+    }
+
+    function parseSmartText() {
+      const raw = document.getElementById('smartTextInput').value.trim();
+      if (!raw) return alert('Vui lòng dán nội dung tin nhắn ngân hàng hoặc mã JSON vào ô trống!');
+
+      // 1. Thử phân tích dạng JSON trước
+      if (raw.startsWith('[') || raw.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(raw);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.transactions || [parsed]);
+          smartParsedItems = arr.map((item, idx) => {
+            const amt = Math.abs(Number(item.amount) || 0);
+            const tType = item.type === 'income' ? 'income' : 'expense';
+            const title = item.title || item.description || `Giao dịch ${idx + 1}`;
+            const guessed = autoGuessCategoryAndSource(title, tType);
+            const dt = item.date || getDefaultDateForMonth(currentMonth);
+            return {
+              id: Date.now() + idx,
+              title: title,
+              amount: amt,
+              type: tType,
+              source: item.source || guessed.source,
+              cat: item.cat || guessed.cat,
+              method: item.method || 'Chuyển khoản',
+              date: dt,
+              monthKey: dt.slice(0, 7)
+            };
+          }).filter(x => x.amount > 0);
+
+          if (smartParsedItems.length > 0) {
+            renderSmartPreview();
+            return;
+          }
+        } catch (e) { /* Chuyển sang đọc văn bản thường */ }
+      }
+
+      // 2. Phân tích từng dòng văn bản thông báo ngân hàng
+      parseRawLinesToTransactions(raw);
+    }
+
+    function parseRawLinesToTransactions(rawText) {
+      const lines = rawText.split(/\n+/).map(l => l.trim()).filter(l => l.length > 3);
+      const results = [];
+      const defaultYear = currentMonth.split('-')[0];
+
+      lines.forEach((line, idx) => {
+        // Tìm số tiền (hỗ trợ định dạng: -230,000 | +1.160.000 | 500000 VND | 500,000đ)
+        const amtMatch = line.match(/([+-])?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,9})\s*(?:vnd|vnđ|đ|d\b)?/i);
+        if (!amtMatch) return;
+
+        const sign = amtMatch[1];
+        const rawNum = amtMatch[2].replace(/[.,]/g, '');
+        const amount = parseInt(rawNum, 10) || 0;
+        if (amount < 1000) return; // Bỏ qua số quá nhỏ không phải tiền VNĐ
+
+        // Xác định Thu hay Chi
+        const low = line.toLowerCase();
+        let type = 'expense';
+        if (sign === '+' || low.includes('hoàn tiền') || low.includes('hoan tien') || low.includes('nhận tiền') || low.includes('thanh lý') || low.includes('cộng')) {
+          type = 'income';
+        }
+
+        // Tìm ngày (DD/MM/YYYY hoặc DD/MM)
+        let dateStr = getDefaultDateForMonth(currentMonth);
+        const dateMatch = line.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
+        if (dateMatch) {
+          const dd = String(dateMatch[1]).padStart(2, '0');
+          const mm = String(dateMatch[2]).padStart(2, '0');
+          let yyyy = dateMatch[3] || defaultYear;
+          if (yyyy.length === 2) yyyy = '20' + yyyy;
+          if (Number(mm) >= 1 && Number(mm) <= 12 && Number(dd) >= 1 && Number(dd) <= 31) {
+            dateStr = `${yyyy}-${mm}-${dd}`;
+          }
+        }
+
+        // Hình thức thanh toán
+        const method = (low.includes('thẻ') || low.includes('card') || low.includes('pos') || low.includes('tín dụng')) ? 'Thẻ tín dụng' : 'Chuyển khoản';
+
+        // Làm sạch nội dung tiêu đề
+        let cleanTitle = line
+          .replace(amtMatch[0], '')
+          .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/, '')
+          .replace(/\b(?:vnd|vnđ|số dư|sd|tk|gd|lúc|nd:|nội dung:)\b/gi, '')
+          .replace(/^[\s\-:;.,]+|[\s\-:;.,]+$/g, '')
+          .trim();
+
+        if (!cleanTitle || cleanTitle.length < 2) {
+          cleanTitle = type === 'income' ? 'Khoản thu ngân hàng' : 'Thanh toán ngân hàng';
+        }
+
+        const guessed = autoGuessCategoryAndSource(cleanTitle, type);
+
+        results.push({
+          id: Date.now() + idx,
+          title: cleanTitle,
+          amount: amount,
+          type: type,
+          source: guessed.source,
+          cat: guessed.cat,
+          method: method,
+          date: dateStr,
+          monthKey: dateStr.slice(0, 7)
+        });
+      });
+
+      if (results.length === 0) {
+        alert('Không tìm thấy dòng nào có số tiền hợp lệ. Bạn hãy kiểm tra lại văn bản nhé!');
+        return;
+      }
+
+      smartParsedItems = results;
+      renderSmartPreview();
+    }
+
+    function renderSmartPreview() {
+      const sec = document.getElementById('smartPreviewSection');
+      const listEl = document.getElementById('smartPreviewList');
+      sec.style.display = 'flex';
+      document.getElementById('txtSmartParsedCount').innerText = `Đã nhận diện ${smartParsedItems.length} giao dịch (Có thể sửa trước khi lưu):`;
+
+      let html = '';
+      smartParsedItems.forEach((item, idx) => {
+        const isInc = item.type === 'income';
+        html += `
+          <div class="parsed-card">
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <select onchange="updateSmartItem(${idx}, 'type', this.value)" style="width: 95px; padding: 6px 8px; font-size: 11.5px; color: ${isInc ? '#059669' : '#e11d48'};">
+                <option value="expense" ${!isInc ? 'selected' : ''}>📤 Chi</option>
+                <option value="income" ${isInc ? 'selected' : ''}>📥 Thu</option>
+              </select>
+              <input type="text" value="${item.title}" onchange="updateSmartItem(${idx}, 'title', this.value)" style="flex: 1; padding: 6px 9px; font-size: 12px;" />
+              <button type="button" class="icon-btn del" onclick="removeSmartItem(${idx})">✕</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+              <input type="number" value="${item.amount}" onchange="updateSmartItem(${idx}, 'amount', Number(this.value))" style="padding: 6px 8px; font-size: 12px; font-weight: 800;" />
+              <input type="date" value="${item.date}" onchange="updateSmartItem(${idx}, 'date', this.value)" style="padding: 6px 8px; font-size: 11.5px;" />
+              <input type="text" value="${item.cat}" onchange="updateSmartItem(${idx}, 'cat', this.value)" style="padding: 6px 8px; font-size: 11.5px;" placeholder="Nhóm..." />
+            </div>
+          </div>
+        `;
+      });
+      listEl.innerHTML = html;
+    }
+
+    function updateSmartItem(idx, key, val) {
+      if (!smartParsedItems[idx]) return;
+      smartParsedItems[idx][key] = val;
+      if (key === 'date' && val) {
+        smartParsedItems[idx].monthKey = val.slice(0, 7);
+      }
+      if (key === 'type') renderSmartPreview();
+    }
+
+    function removeSmartItem(idx) {
+      smartParsedItems.splice(idx, 1);
+      if (smartParsedItems.length === 0) {
+        document.getElementById('smartPreviewSection').style.display = 'none';
+      } else {
+        renderSmartPreview();
+      }
+    }
+
+    function clearSmartPreview() {
+      smartParsedItems = [];
+      document.getElementById('smartPreviewSection').style.display = 'none';
+    }
+
+    async function confirmSaveSmartItems() {
+      if (smartParsedItems.length === 0) return;
+
+      const toSave = smartParsedItems.map((item, idx) => ({
+        id: Date.now() + idx,
+        title: item.title.trim() || 'Giao dịch nhập nhanh',
+        amount: Number(item.amount) || 0,
+        type: item.type,
+        source: item.type === 'income' ? 'monthly_income' : (item.source || 'monthly_income'),
+        bucket: item.type === 'income' ? 'income_irregular' : 'general_expense',
+        cat: item.cat || (item.type === 'income' ? 'Khoản thu khác' : 'Chi tiêu cá nhân'),
+        method: item.method || 'Chuyển khoản',
+        monthKey: item.date ? item.date.slice(0, 7) : currentMonth,
+        date: item.date || getDefaultDateForMonth(currentMonth)
+      })).filter(x => x.amount > 0);
+
+      appData.transactions = [...toSave, ...appData.transactions];
+      saveLocal();
+
+      if (supaClient) {
+        try {
+          const rows = toSave.map(tx => ({
+            id: tx.id,
+            title: tx.title,
+            amount: tx.amount,
+            source: tx.source,
+            bucket: tx.bucket,
+            cat: tx.cat,
+            method: tx.method,
+            month_key: tx.monthKey
+          }));
+          await supaClient.from('transactions').insert(rows);
+        } catch (e) { console.error("Lỗi Supabase:", e); }
+      }
+
+      const targetMonth = toSave[0].monthKey;
+      if (targetMonth && targetMonth !== currentMonth) {
+        document.getElementById('inputMonth').value = targetMonth;
+        changeMonth(targetMonth);
+      }
+
+      closeSmartImportModal();
+      alert(`✅ Đã lưu thành công ${toSave.length} giao dịch vào sổ!`);
     }
 
     function exportMonthlyCSV() {
@@ -1024,7 +1397,7 @@
       document.getElementById('txtIrregularTotal').innerText = `+${formatVND(irregularTotal)}`;
 
       if (irregularTxs.length === 0) {
-        document.getElementById('listIrregularIncome').innerHTML = '<span style="color: #94a3b8; font-style: italic;">Chưa có khoản thu phụ nào tháng này. Bấm "+ Ghi khoản thu" ở góc trên để thêm.</span>';
+        document.getElementById('listIrregularIncome').innerHTML = '<span style="color: #94a3b8; font-style: italic;">Chưa có khoản thu phụ nào tháng này. Bấm "+ Thu phụ" hoặc "⚡ Nhập nhanh" ở góc trên để thêm.</span>';
       } else {
         let irrListHtml = '';
         irregularTxs.forEach(t => {
@@ -1254,7 +1627,6 @@
       const dateFrom = document.getElementById('filterDateFrom')?.value || '';
       const dateTo = document.getElementById('filterDateTo')?.value || '';
 
-      // Nếu người dùng chọn khoảng ngày -> lọc xuyên suốt tất cả giao dịch theo khoảng ngày đó; nếu không -> lọc theo tháng đang chọn
       const baseTxs = (dateFrom || dateTo)
         ? appData.transactions
         : appData.transactions.filter(t => t.monthKey === currentMonth);
